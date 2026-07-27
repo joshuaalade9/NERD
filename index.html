@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Submit NERD Compliance Record</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+  body { font-family: Georgia, 'Times New Roman', serif; max-width: 720px; margin: 40px auto; padding: 0 20px; color: #111; }
+  h1 { font-size: 22px; border-bottom: 2px solid #333; padding-bottom: 10px; }
+  label { display: block; margin-top: 14px; font-weight: bold; font-size: 14px; }
+  input[type="text"], textarea { width: 100%; padding: 8px; margin-top: 4px; font-family: Georgia, serif; font-size: 14px; box-sizing: border-box; border: 1px solid #999; border-radius: 4px; }
+  textarea { resize: vertical; min-height: 50px; }
+  button { margin-top: 24px; padding: 12px 24px; font-size: 15px; font-weight: bold; background: #1a1a1a; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+  button:hover { background: #333; }
+  .row { display: flex; gap: 16px; }
+  .row > div { flex: 1; }
+  #result { margin-top: 24px; padding: 16px; border: 1px solid #ccc; border-radius: 6px; display: none; background: #f7f7f7; }
+  #result a { word-break: break-all; }
+  .error { color: #a00; font-weight: bold; margin-top: 12px; }
+</style>
+</head>
+<body>
+
+<h1>Submit NERD Compliance Record</h1>
+<p>Fill in the details, submit, and you'll get a verification link that anyone can open to view the record.</p>
+
+<label>NDN (leave blank to auto-generate)
+  <input type="text" id="ndn" placeholder="PRJ-1854534631773218530">
+</label>
+
+<label>Title
+  <textarea id="title"></textarea>
+</label>
+
+<div class="row">
+  <div><label>Student name<input type="text" id="studentName"></label></div>
+  <div><label>Institution<input type="text" id="institution"></label></div>
+</div>
+
+<div class="row">
+  <div><label>Faculty<input type="text" id="faculty"></label></div>
+  <div><label>Department<input type="text" id="department"></label></div>
+</div>
+
+<div class="row">
+  <div><label>Submission type<input type="text" id="submissionType"></label></div>
+  <div><label>Date of submission<input type="text" id="dateSubmission" placeholder="YYYY-MM-DD HH:MM:SS"></label></div>
+</div>
+
+<div class="row">
+  <div><label>NCVS compliance<input type="text" id="ncvs" value="Not enforced"></label></div>
+  <div><label>Academic report submission<input type="text" id="academic" value="Complied"></label></div>
+</div>
+
+<div class="row">
+  <div><label>Document link label<input type="text" id="docLabel" value="System Generated PDF"></label></div>
+  <div><label>Document link URL<input type="text" id="docUrl" placeholder="https://..."></label></div>
+</div>
+
+<button onclick="submitRecord()">Submit and generate link</button>
+
+<div id="result"></div>
+<div id="error" class="error"></div>
+
+<script>
+  // Fill these in with your own Supabase project values (Project Settings -> API).
+  const SUPABASE_URL = "https://vfhtxnmjahprsvtkszla.supabase.co";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZmaHR4bm1qYWhwcnN2dGtzemxhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1NzIzNjcsImV4cCI6MjEwMDE0ODM2N30.ZVMcK3241I7hQBdOxeF6pkR0eApVTfyMG7VGeRSjLUE";
+  const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  function val(id) { return document.getElementById(id).value.trim(); }
+
+  function generateNDN() {
+    let n = "";
+    for (let i = 0; i < 19; i++) n += Math.floor(Math.random() * 10);
+    return "PRJ-" + n;
+  }
+
+  async function submitRecord() {
+    document.getElementById("error").textContent = "";
+    document.getElementById("result").style.display = "none";
+
+    const record = {
+      ndn: val("ndn") || generateNDN(),
+      title: val("title"),
+      student_name: val("studentName"),
+      institution: val("institution"),
+      faculty: val("faculty"),
+      department: val("department"),
+      submission_type: val("submissionType"),
+      date_of_submission: val("dateSubmission") || new Date().toISOString().slice(0, 19).replace("T", " "),
+      ncvs_compliance: val("ncvs") || "Not enforced",
+      academic_report_status: val("academic") || "Complied",
+      document_label: val("docLabel") || "System Generated PDF",
+      document_url: val("docUrl") || null
+    };
+
+    if (!record.title || !record.student_name || !record.institution) {
+      document.getElementById("error").textContent = "Title, student name, and institution are required.";
+      return;
+    }
+
+    const { data, error } = await client.from("nerd_verifications").insert(record).select().single();
+
+    if (error) {
+      document.getElementById("error").textContent = "Could not save record: " + error.message;
+      return;
+    }
+
+    const verifyUrl = window.location.origin + "/verify.html?ndn=" + encodeURIComponent(data.ndn);
+    const box = document.getElementById("result");
+    box.style.display = "block";
+    box.innerHTML = "Record saved. Verification link:<br><a href='" + verifyUrl + "' target='_blank'>" + verifyUrl + "</a>";
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>NERD Compliance Verification</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+  body {
+    font-family: 'Times New Roman', Georgia, serif;
+    max-width: 900px;
+    margin: 40px auto;
+    padding: 0 20px;
+    color: #000;
+  }
+  h1 { font-size: 22px; font-weight: bold; margin-bottom: 20px; }
+  .label { font-weight: bold; }
+  .field { margin: 4px 0; font-size: 16px; }
+  hr { border: none; border-top: 1px solid #999; margin: 16px 0 24px; }
+  .section-title { font-weight: bold; font-size: 14px; margin-top: 24px; }
+  ul { margin: 8px 0 0 0; padding-left: 20px; }
+  li { margin: 6px 0; font-size: 16px; }
+  .highlight { background: #4caf50; color: #fff; padding: 1px 8px; border-radius: 2px; }
+  .italic { font-style: italic; }
+  a { color: #1a4fd6; text-decoration: underline; }
+  #notfound, #loading { font-size: 15px; }
+</style>
+</head>
+<body>
+
+<div id="loading">Loading record…</div>
+<div id="notfound" style="display:none;">No record found for this NDN. Check the link and try again.</div>
+
+<div id="content" style="display:none;">
+  <h1>NERD Compliance Verification</h1>
+  <div class="field"><span class="label">NDN:</span> <span id="v-ndn"></span></div>
+  <hr>
+  <div class="field"><span class="label">Title:</span> <span id="v-title"></span></div>
+  <div class="field"><span class="label">Student name:</span> <span id="v-student"></span></div>
+  <div class="field"><span class="label">Institution:</span> <span id="v-institution"></span></div>
+  <div class="field"><span class="label">Faculty:</span> <span id="v-faculty"></span></div>
+  <div class="field"><span class="label">Department:</span> <span id="v-department"></span></div>
+  <div class="field"><span class="label">Submission Type:</span> <span id="v-submission-type"></span></div>
+  <div class="field"><span class="label">Date of Submission:</span> <span id="v-date"></span></div>
+
+  <div class="section-title">Compliance</div>
+  <ul>
+    <li>NCVS Compliance: <span class="italic" id="v-ncvs"></span></li>
+    <li>Academic report submission: <span class="highlight" id="v-academic"></span></li>
+  </ul>
+
+  <div class="section-title">Documents:</div>
+  <ul id="v-docs"></ul>
+</div>
+
+<script>
+  // Fill these in with your own Supabase project values (Project Settings -> API).
+  const SUPABASE_URL = "https://vfhtxnmjahprsvtkszla.supabase.co";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZmaHR4bm1qYWhwcnN2dGtzemxhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1NzIzNjcsImV4cCI6MjEwMDE0ODM2N30.ZVMcK3241I7hQBdOxeF6pkR0eApVTfyMG7VGeRSjLUE";
+  const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  async function loadRecord() {
+    const params = new URLSearchParams(window.location.search);
+    const ndn = params.get("ndn");
+
+    if (!ndn) {
+      document.getElementById("loading").style.display = "none";
+      document.getElementById("notfound").style.display = "block";
+      return;
+    }
+
+    const { data, error } = await client
+      .from("nerd_verifications")
+      .select("*")
+      .eq("ndn", ndn)
+      .single();
+
+    document.getElementById("loading").style.display = "none";
+
+    if (error || !data) {
+      document.getElementById("notfound").style.display = "block";
+      return;
+    }
+
+    document.getElementById("v-ndn").textContent = data.ndn;
+    document.getElementById("v-title").textContent = data.title;
+    document.getElementById("v-student").textContent = data.student_name;
+    document.getElementById("v-institution").textContent = data.institution;
+    document.getElementById("v-faculty").textContent = data.faculty;
+    document.getElementById("v-department").textContent = data.department;
+    document.getElementById("v-submission-type").textContent = data.submission_type;
+    document.getElementById("v-date").textContent = data.date_of_submission;
+    document.getElementById("v-ncvs").textContent = data.ncvs_compliance;
+    document.getElementById("v-academic").textContent = data.academic_report_status;
+
+    const docsList = document.getElementById("v-docs");
+    if (data.document_url) {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = data.document_url;
+      a.target = "_blank";
+      a.textContent = data.document_label || "System Generated PDF";
+      li.appendChild(a);
+      docsList.appendChild(li);
+    }
+
+    document.getElementById("content").style.display = "block";
+  }
+
+  loadRecord();
+</script>
+
+</body>
+</html>
